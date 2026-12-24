@@ -53,12 +53,30 @@ Use `--seed` and `--out` to write a different dataset somewhere else:
 python -m matcher.data_gen --seed 7 --out /tmp/other-data
 ```
 
+## Skill normalizer
+
+`extract_skills` finds skills in any text and maps each spelling to one ID, so resumes and
+job posts can be compared:
+
+```python
+from matcher.taxonomy import extract_skills
+
+extract_skills("NodeJS, Vue 3, C++, sklearn")
+# {'canonical_skills': ['cpp', 'nodejs', 'scikit-learn', 'vue'],
+#  'matched_aliases': ['C++', 'NodeJS', 'sklearn', 'Vue 3']}
+```
+
+- To add a skill or spelling, edit `data/taxonomy.json`. An alias can belong to only one skill.
+- Everyday words such as `go`, `r` and `excel` count when capitalised. In lower case they
+  count only as a list item or after a word like "with", so "willing to go" is ignored.
+
 ## Layout
 
 | Path | Purpose |
 | --- | --- |
 | `src/matcher/data_gen.py` | Synthetic data generator |
-| `src/matcher/taxonomy/` | Skill normalizer (Week 2, empty for now) |
+| `src/matcher/taxonomy/` | Skill normalizer |
+| `data/taxonomy.json` | Canonical skills and their aliases |
 | `src/matcher/ranking/` | Hybrid matcher (Week 3, empty for now) |
 | `src/matcher/api/` | FastAPI routes (Week 3, empty for now) |
 | `src/matcher/safety/` | Fairness checks and prompt guardrails (Week 4, empty for now) |
