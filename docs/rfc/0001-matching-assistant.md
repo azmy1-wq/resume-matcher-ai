@@ -30,8 +30,8 @@ flowchart LR
 ```
 
 - **Stage 1, recall (under 25 ms).** An inverted index maps each skill to the jobs that ask for it, counting required skills more than preferred ones. A vector search finds related jobs that share no exact skill. Reciprocal rank fusion merges the two lists by rank, because their raw scores are not comparable.
-- **Stage 2, re-rank (under 125 ms).** Four features are computed for each of the 100 jobs, then turned into points, missing skills and a tip. The formula is a plain sum, so the explanation is the calculation itself.
-- **Why it fits.** The proposed model, `all-MiniLM-L6-v2`, runs on CPU and gives 384 numbers per text. 5,000 job vectors take about 8 MB, so in-memory search is enough and no vector database is needed. Candidate vectors (about 77 MB) are computed when a profile is saved, not during a request.
+- **Stage 2, re-rank (under 125 ms).** Four features are computed for each of the 100 jobs, then turned into points, missing skills and a tip. The explanation is the calculation itself.
+- **Why it fits.** The proposed model, `all-MiniLM-L6-v2`, runs on CPU and gives 384 numbers per text. 5,000 job vectors take about 8 MB, so no vector database is needed. Candidate vectors (about 77 MB) are computed when a profile is saved, not during a request.
 
 | Score component | Max points | How it is earned |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ Every spelling maps to one lowercase ID, and only IDs are compared. The same fun
 
 **Normalization.** Apply Unicode NFKC, lowercase, collapse spaces, then look up the exact alias. Punctuation is never stripped blindly, since that would turn both `C++` and `C#` into `C`. Vue, C++ and C# are not in the Week 1 generator, so the Week 2 taxonomy must add them.
 
-**Ambiguity.** Short names such as `Go`, `JS` and `Node` count only in a skills field, not in free text ("go to market"). Unknown skills are logged for review, never guessed: `Java` must not become `JavaScript`.
+**Ambiguity.** Short names such as `Go`, `JS` and `Node` count only in a skills field, not in free text ("go to market"). Unknown skills are logged for review, never guessed.
 
 **Mandatory vs. nice-to-have**
 - Our job data already has separate `required_skills` and `preferred_skills`. For free-text posts, "must have" and "required" mark mandatory skills, while "nice to have" and "a plus" mark preferred ones.
@@ -108,7 +108,7 @@ Fitted weights replace the starting ones only if they improve NDCG@10 in May. Ti
 
 **Excluded from scoring:** city, gender, age, university name, and what reveals them (name, photo, birth date, graduation year). They can stand in for class, ethnicity or sex, and do not show ability to do the job.
 - **Embeddings use canonical skills only, never the raw resume.** In our data, 295 of 300 resume texts name the city, so embedding them would bring it back in.
-- **Experience is capped at the job's minimum**, because extra years mostly track age. Location limits are a filter the candidate chooses, not points.
+- **Experience is capped at the job's minimum**, because extra years mostly track age.
 - **Check:** changing any excluded field must leave the score identical. This becomes an automated test in Week 4.
 
 **Fallback.** The embedding model is loaded and tested at startup. If it fails, the API keeps answering:
