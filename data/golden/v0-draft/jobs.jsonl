@@ -1,0 +1,12 @@
+{"job_id": "GJ01", "title": "Junior Python Backend Engineer", "required_skills": ["Python", "FastAPI", "SQL", "Pytest"], "preferred_skills": ["Docker", "Git"], "family": "backend", "split": "dev"}
+{"job_id": "GJ02", "title": "Mid-level React Frontend Engineer", "required_skills": ["JavaScript", "React", "TypeScript", "Redux"], "preferred_skills": ["Next.js", "CI/CD"], "family": "frontend", "split": "dev"}
+{"job_id": "GJ03", "title": "Junior Data Analyst", "required_skills": ["SQL", "Power BI", "Excel", "Statistics"], "preferred_skills": ["Python", "Tableau"], "family": "data", "split": "dev"}
+{"job_id": "GJ04", "title": "Mid-level Machine Learning Engineer", "required_skills": ["Python", "PyTorch", "Docker", "MLflow"], "preferred_skills": ["AWS", "Kubernetes"], "family": "ai_ml", "split": "dev"}
+{"job_id": "GJ05", "title": "Junior Node.js Backend Engineer", "required_skills": ["JavaScript", "Express.js", "Node.js", "MongoDB"], "preferred_skills": ["Docker", "REST API"], "family": "backend", "split": "test"}
+{"job_id": "GJ06", "title": "Mid-level Java Backend Engineer", "required_skills": ["Java", "Spring Boot", "SQL", "Docker"], "preferred_skills": ["Kafka", "Kubernetes"], "family": "backend", "split": "test"}
+{"job_id": "GJ07", "title": "Junior React Frontend Engineer", "required_skills": ["JavaScript", "React", "CSS", "Git"], "preferred_skills": ["TypeScript", "HTML"], "family": "frontend", "split": "test"}
+{"job_id": "GJ08", "title": "Junior Vue Frontend Engineer", "required_skills": ["JavaScript", "Vue.js", "HTML", "CSS"], "preferred_skills": ["TypeScript", "Git"], "family": "frontend", "split": "test"}
+{"job_id": "GJ09", "title": "Junior Data Engineer", "required_skills": ["Python", "Airflow", "SQL", "Docker"], "preferred_skills": ["AWS", "dbt"], "family": "data", "split": "test"}
+{"job_id": "GJ10", "title": "Mid-level Data Engineer", "required_skills": ["Python", "Spark", "SQL", "AWS"], "preferred_skills": ["Airflow", "Kafka"], "family": "data", "split": "test"}
+{"job_id": "GJ11", "title": "Junior Machine Learning Engineer", "required_skills": ["Python", "scikit-learn", "pandas", "SQL"], "preferred_skills": ["Docker", "Git"], "family": "ai_ml", "split": "test"}
+{"job_id": "GJ12", "title": "Junior NLP Engineer", "required_skills": ["Python", "PyTorch", "NLP", "Hugging Face"], "preferred_skills": ["Docker", "FastAPI"], "family": "ai_ml", "split": "test"}
