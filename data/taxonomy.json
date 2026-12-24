@@ -30,6 +30,7 @@
   "hugging-face": ["hugging face", "huggingface"],
   "opencv": ["opencv", "open cv"],
   "mlflow": ["mlflow", "ml flow"],
+  "pytest": ["pytest", "py.test"],
   "statistics": ["statistics", "stats", "statistical analysis"],
   "ab-testing": ["a/b testing", "ab testing"],
   "pandas": ["pandas"],
