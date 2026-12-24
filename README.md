@@ -63,3 +63,4 @@ python -m matcher.data_gen --seed 7 --out /tmp/other-data
 | `src/matcher/api/` | FastAPI routes (Week 3, empty for now) |
 | `src/matcher/safety/` | Fairness checks and prompt guardrails (Week 4, empty for now) |
 | `tests/` | Tests |
+| `docs/rfc/` | Design documents |
