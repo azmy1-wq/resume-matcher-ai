@@ -131,6 +131,15 @@ curl -X POST http://127.0.0.1:8000/api/v1/match \
 - The limits apply once the request body has been read, so put a body size limit on the
   proxy in front of a public deployment.
 
+Time the match endpoint on your machine (p50, p95 and p99 of 100 requests):
+
+```bash
+python scripts/benchmark_latency.py
+```
+
+The [latency and cost brief](docs/performance/latency-cost-brief.md) has our results and the
+monthly cost of adding LLM tips.
+
 ## Career feedback guardrails
 
 `generate_feedback` turns a match into upskilling tips. It works offline, and can use an LLM
@@ -180,4 +189,6 @@ shows the settings for Gemini.
 | `data/golden/v0-draft/` | Draft golden set (provisional labels) |
 | `src/matcher/api/` | FastAPI service |
 | `src/matcher/safety/` | Career feedback guardrails: PII, prompt injection, output contract |
+| `scripts/benchmark_latency.py` | Latency benchmark of the match endpoint |
+| `docs/performance/` | Latency and cost brief |
 | `tests/` | Tests |
