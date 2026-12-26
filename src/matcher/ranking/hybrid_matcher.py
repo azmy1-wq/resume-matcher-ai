@@ -15,6 +15,7 @@ from pathlib import Path
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 
+from matcher.ranking.mentions import drop_unclaimed
 from matcher.taxonomy import extract_skills
 from matcher.taxonomy.normalizer import load_taxonomy
 
@@ -141,7 +142,8 @@ def _canonical(skills: Iterable[str]) -> set[str]:
 
 def _candidate_skills(candidate: Mapping) -> set[str]:
     listed = _canonical(candidate["raw_skills"])
-    return listed | set(extract_skills(candidate["resume_text"])["canonical_skills"])
+    claimed = drop_unclaimed(candidate["resume_text"])
+    return listed | set(extract_skills(claimed)["canonical_skills"])
 
 
 def _coverage(wanted: set[str], skills: set[str]) -> float:
