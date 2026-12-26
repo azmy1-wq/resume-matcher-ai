@@ -131,6 +131,43 @@ curl -X POST http://127.0.0.1:8000/api/v1/match \
 - The limits apply once the request body has been read, so put a body size limit on the
   proxy in front of a public deployment.
 
+## Career feedback guardrails
+
+`generate_feedback` turns a match into upskilling tips. It works offline, and can use an LLM
+if you give it a key:
+
+```python
+from matcher.data_gen import generate
+from matcher.ranking import HybridMatcher
+from matcher.safety import generate_feedback
+
+data = generate()
+candidate, job = data["candidates"][2], data["jobs"][2]
+match = HybridMatcher(corpus=data["candidates"]).score(candidate, job)
+result = generate_feedback(candidate["resume_text"], job["title"], match)
+result.score, result.source, result.feedback, result.safety_flags, result.redactions
+```
+
+| Layer | What it does |
+| --- | --- |
+| PII redactor | Replaces CNICs, Pakistani mobile numbers and emails with `[REDACTED_...]` |
+| Injection detector | Removes hidden characters and sentences that give the LLM orders, and flags them |
+| Output contract | Rejects a reply with an extra field, an invented skill, a rating, a link or PII |
+| Offline fallback | Writes the tips from `missing_required` when there is no key or the LLM fails |
+
+- The score and the missing skills always come from the matcher. The LLM never sees the score.
+- Logs hold flag names and counts, never text from the resume.
+- A flag is a hint for a human, not proof of cheating: a resume that says "designed system
+  prompts" is flagged too, and hidden characters can come from a PDF export. It never changes
+  the score.
+- **Limits.** The detector knows common English phrases, so an attack in another language or a
+  new wording can reach the LLM. The output contract is what protects the result then. An
+  invented skill named only in the text is caught if it is in `data/taxonomy.json`. Names,
+  addresses and landline numbers are not redacted.
+
+To use an LLM, set `LLM_API_KEY` to a free [Groq](https://console.groq.com) key. `.env.example`
+shows the settings for Gemini.
+
 ## Layout
 
 | Path | Purpose |
@@ -142,5 +179,5 @@ curl -X POST http://127.0.0.1:8000/api/v1/match \
 | `config/hybrid_matcher.json` | Matcher weights and cap |
 | `data/golden/v0-draft/` | Draft golden set (provisional labels) |
 | `src/matcher/api/` | FastAPI service |
-| `src/matcher/safety/` | Fairness checks and prompt guardrails (Week 4, empty for now) |
+| `src/matcher/safety/` | Career feedback guardrails: PII, prompt injection, output contract |
 | `tests/` | Tests |
