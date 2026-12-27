@@ -7,6 +7,8 @@
 import json
 import re
 import unicodedata
+from collections import Counter
+from collections.abc import Iterator
 from functools import lru_cache
 from pathlib import Path
 
@@ -65,21 +67,30 @@ def extract_skills(text: str) -> dict[str, list[str]]:
     ``canonical_skills`` holds unique IDs and ``matched_aliases`` the unique spellings as
     written in the text. Both are sorted, so the same text always gives the same result.
     """
-    lookup, pattern = _matcher()
-    text = _NOT_SKILLS.sub("\0", unicodedata.normalize("NFKC", text))
-
     canonical: set[str] = set()
     aliases: set[str] = set()
-    for match in pattern.finditer(text):
-        key = _key(match.group())
-        if key in EVERYDAY_WORDS and not _is_used_as_skill(text, match):
-            continue
-        canonical.add(lookup[key])
-        aliases.add(" ".join(match.group().split()))
+    for skill, alias in _mentions(text):
+        canonical.add(skill)
+        aliases.add(" ".join(alias.split()))
     return {
         "canonical_skills": sorted(canonical),
         "matched_aliases": sorted(aliases, key=lambda a: (a.lower(), a)),
     }
+
+
+def count_mentions(text: str) -> Counter[str]:
+    """Return how many times ``text`` names each skill, whatever the spelling."""
+    return Counter(skill for skill, _ in _mentions(text))
+
+
+def _mentions(text: str) -> Iterator[tuple[str, str]]:
+    """Yield ``(canonical ID, spelling as written)`` for every skill named in ``text``."""
+    lookup, pattern = _matcher()
+    text = _NOT_SKILLS.sub("\0", unicodedata.normalize("NFKC", text))
+    for match in pattern.finditer(text):
+        key = _key(match.group())
+        if key not in EVERYDAY_WORDS or _is_used_as_skill(text, match):
+            yield lookup[key], match.group()
 
 
 def _key(alias: str) -> str:
