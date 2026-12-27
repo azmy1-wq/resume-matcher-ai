@@ -90,6 +90,9 @@ result.score, result.matched_required, result.missing_required, result.breakdown
 - A skill that is named but not claimed does not count, as in "I want to learn Docker" or
   "the analysts used SQL; I typed forms". The rules are in `src/matcher/ranking/mentions.py`
   and only cover clear English wording.
+- A resume without a single recognized skill scores 0, whatever the years of experience.
+- A name that is also a skill, such as "Ruby Khan", does not count when it opens the resume or
+  follows "Name:".
 - City is never used: the similarity compares recognized skills, not the raw resume.
 
 Compare it with two keyword baselines on the [draft golden set](data/golden/v0-draft/README.md),
@@ -110,7 +113,7 @@ uvicorn matcher.api.app:app
 
 | Route | Purpose |
 | --- | --- |
-| `GET /healthz` | Returns `{"status": "ok", "model_version": "hybrid-v1.1.0"}` |
+| `GET /healthz` | Returns `{"status": "ok", "model_version": "hybrid-v1.2.0"}` |
 | `POST /api/v1/match` | Scores one resume against one job |
 
 ```bash
@@ -126,13 +129,15 @@ curl -X POST http://127.0.0.1:8000/api/v1/match \
 ```
 
 - The matcher is built once at startup and shared by all requests.
-- A request gets a `422` if the resume is over 50 KB (50,000 bytes), the two skill lists
+- A request gets a `422` if the resume is over 50 KB (50,000 bytes) or has no letter or digit, the two skill lists
   hold more than 100 skills together, no required skill is given, a type is wrong, or a
   field is unknown. The error names the field but never repeats what was sent.
 - Skills are matched through `data/taxonomy.json`. A skill that is not in it is always
   reported as missing, even if the resume mentions it.
-- The limits apply once the request body has been read, so put a body size limit on the
-  proxy in front of a public deployment.
+- A request body over 512,000 bytes gets a `422` before it is parsed or kept in memory.
+- `review_flags` lists reasons for a human to read the resume, such as `keyword_stuffing`,
+  `instruction_override` or `no_recognized_skills`. A flag never changes the score and is not
+  proof of cheating, so do not reject anyone because of one.
 
 Time the match endpoint on your machine (p50, p95 and p99 of 100 requests):
 
@@ -189,6 +194,7 @@ shows the settings for Gemini.
 | `tests/test_eval_gate.py` | NDCG@10 is at least 0.80 and Precision@5 at least 0.75 on the golden dev split |
 | `tests/test_behavioral.py` | Losing a required skill lowers the score; name, city and extra spaces change nothing |
 | `tests/test_fairness_gate.py` | The shortlist passes the four-fifths rule by region; prompt injections never move a score |
+| `tests/test_red_team.py` | The eight attacks of the [red-team log](docs/security/red-team-log.md) stay blocked or flagged |
 | `tests/test_api.py` | `/healthz`, valid matches and `422` errors keep their contract |
 
 The gate uses the dev split because running the held-out test split on every `pytest` would
@@ -208,4 +214,5 @@ use it up. The golden labels are still provisional.
 | `src/matcher/safety/` | Career feedback guardrails and the four-fifths fairness check |
 | `scripts/benchmark_latency.py` | Latency benchmark of the match endpoint |
 | `docs/performance/` | Latency and cost brief |
+| `docs/security/` | Red-team log |
 | `tests/` | Tests |
