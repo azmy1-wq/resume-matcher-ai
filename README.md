@@ -70,6 +70,33 @@ extract_skills("NodeJS, Vue 3, C++, sklearn")
 - Everyday words such as `go`, `r` and `excel` count when capitalised. In lower case they
   count only as a list item or after a word like "with", so "willing to go" is ignored.
 
+## Hybrid matcher
+
+`HybridMatcher` scores a candidate against a job from 0 to 100 and explains the score:
+
+```python
+from matcher.data_gen import generate
+from matcher.ranking import HybridMatcher
+
+data = generate()
+matcher = HybridMatcher(corpus=data["candidates"])
+result = matcher.score(data["candidates"][2], data["jobs"][1])
+result.score, result.matched_required, result.missing_required, result.breakdown
+```
+
+- The score is 55% required skills, 20% preferred skills, 15% TF-IDF similarity and 10%
+  experience. Below half of the required skills, it is capped at 55.
+- Weights, cap and experience levels are in `config/hybrid_matcher.json`.
+- City is never used: the similarity compares recognized skills, not the raw resume.
+
+Compare it with two keyword baselines on the [draft golden set](data/golden/v0-draft/README.md),
+whose labels are provisional:
+
+```bash
+python -m matcher.ranking.evaluate                # dev split
+python -m matcher.ranking.evaluate --final-test   # held-out test split, logged
+```
+
 ## Layout
 
 | Path | Purpose |
@@ -77,7 +104,9 @@ extract_skills("NodeJS, Vue 3, C++, sklearn")
 | `src/matcher/data_gen.py` | Synthetic data generator |
 | `src/matcher/taxonomy/` | Skill normalizer |
 | `data/taxonomy.json` | Canonical skills and their aliases |
-| `src/matcher/ranking/` | Hybrid matcher (Week 3, empty for now) |
+| `src/matcher/ranking/` | Hybrid matcher and its evaluation |
+| `config/hybrid_matcher.json` | Matcher weights and cap |
+| `data/golden/v0-draft/` | Draft golden set (provisional labels) |
 | `src/matcher/api/` | FastAPI routes (Week 3, empty for now) |
 | `src/matcher/safety/` | Fairness checks and prompt guardrails (Week 4, empty for now) |
 | `tests/` | Tests |
