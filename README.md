@@ -20,10 +20,12 @@ a low match in `/docs`, then a prompt injection and a fake CNIC.
 | Random order | 0.601 | 0.417 |
 | TF-IDF search | 0.806 | 0.600 |
 | Keyword overlap | 0.833 | 0.585 |
+| Embedding search (`all-MiniLM-L6-v2`) | 0.930 | 0.725 |
 | **Hybrid matcher (this project)** | **0.941** | **0.750** |
 
 Measured once on the held-out split: 96 invented resume-job pairs for 8 jobs. **An AI assistant
 wrote and labeled these pairs and no human has checked them, so the scores are preliminary.**
+The lead over embedding search (0.010 NDCG@10) is too small to count as a win under our 0.03 rule.
 
 | Check | Result | Limit |
 | --- | --- | --- |
@@ -260,4 +262,6 @@ use it up. The golden labels are still provisional.
 | `docs/evaluation/` | Golden set specification |
 | `docs/performance/` | Latency and cost brief |
 | `docs/security/` | Red-team log |
+| `docs/report/` | Final engineering report |
+| `scripts/embedding_baseline.py` | Embedding search baseline for the golden set |
 | `tests/` | Tests |
