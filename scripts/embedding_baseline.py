@@ -77,9 +77,10 @@ def main() -> None:
     queries = evaluate.load_split(final_test)
     scores = evaluate.run_ranker(embedding_ranker(), queries)
     labels = [[pair["label"] for pair in pairs] for _, pairs in queries]
+    ranked = list(zip(labels, scores))
     result = {
-        "precision_at_5": float(np.mean([evaluate.precision_at_k(*p) for p in zip(labels, scores)])),
-        "ndcg_at_10": float(np.mean([evaluate.ndcg_at_k(*p) for p in zip(labels, scores)])),
+        "precision_at_5": float(np.mean([evaluate.precision_at_k(*pair) for pair in ranked])),
+        "ndcg_at_10": float(np.mean([evaluate.ndcg_at_k(*pair) for pair in ranked])),
     }
     if final_test:
         evaluate._log_test_run(
