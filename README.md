@@ -1,5 +1,8 @@
 # resume-matcher-ai
 
+> Read the [model card](MODEL_CARD.md) before using the scores, and the [rollback runbook](RUNBOOK.md)
+> before running the service. Never reject an applicant without a human review.
+
 Matches resumes to jobs, built on a synthetic dataset that anyone can reproduce exactly.
 It runs on a normal laptop CPU and needs no API keys.
 
@@ -113,7 +116,7 @@ uvicorn matcher.api.app:app
 
 | Route | Purpose |
 | --- | --- |
-| `GET /healthz` | Returns `{"status": "ok", "model_version": "hybrid-v1.2.0"}` |
+| `GET /healthz` | Returns `{"status": "ok", "mode": "hybrid", "model_version": "hybrid-v1.2.0"}` |
 | `POST /api/v1/match` | Scores one resume against one job |
 
 ```bash
@@ -138,6 +141,9 @@ curl -X POST http://127.0.0.1:8000/api/v1/match \
 - `review_flags` lists reasons for a human to read the resume, such as `keyword_stuffing`,
   `instruction_override` or `no_recognized_skills`. A flag never changes the score and is not
   proof of cheating, so do not reject anyone because of one.
+
+To turn the TF-IDF and LLM layers off in an emergency, restart the server with
+`MATCHER_MODE=deterministic_only`. The [runbook](RUNBOOK.md) has the exact commands.
 
 Time the match endpoint on your machine (p50, p95 and p99 of 100 requests):
 
@@ -195,6 +201,7 @@ shows the settings for Gemini.
 | `tests/test_behavioral.py` | Losing a required skill lowers the score; name, city and extra spaces change nothing |
 | `tests/test_fairness_gate.py` | The shortlist passes the four-fifths rule by region; prompt injections never move a score |
 | `tests/test_red_team.py` | The eight attacks of the [red-team log](docs/security/red-team-log.md) stay blocked or flagged |
+| `tests/test_mode.py` | The emergency switch works without scikit-learn and never calls an LLM |
 | `tests/test_api.py` | `/healthz`, valid matches and `422` errors keep their contract |
 
 The gate uses the dev split because running the held-out test split on every `pytest` would
@@ -212,6 +219,8 @@ use it up. The golden labels are still provisional.
 | `data/golden/v0-draft/` | Draft golden set (provisional labels) |
 | `src/matcher/api/` | FastAPI service |
 | `src/matcher/safety/` | Career feedback guardrails and the four-fifths fairness check |
+| `src/matcher/mode.py` | The `MATCHER_MODE` emergency switch |
+| `scripts/model_card_metrics.py` | Fairness, failure-slice and drift figures of the model card |
 | `scripts/benchmark_latency.py` | Latency benchmark of the match endpoint |
 | `docs/performance/` | Latency and cost brief |
 | `docs/security/` | Red-team log |

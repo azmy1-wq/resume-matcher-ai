@@ -1,12 +1,16 @@
 """Recompute the figures in MODEL_CARD.md that do not come from the evaluation or the benchmark.
 
     python scripts/model_card_metrics.py
+    python scripts/model_card_metrics.py --psi-from matcher.log   # drift of the live scores
 
 It compares both modes on the golden dev split and on the 1,200 synthetic applications, then
 measures what is normal for the drift alerts. It never reads the held-out test split.
 """
 
+import argparse
+import re
 from collections import Counter
+from pathlib import Path
 
 import numpy as np
 
@@ -17,6 +21,7 @@ from matcher.taxonomy import extract_skills
 
 SEED = 42
 SHUFFLES = 2_000
+PSI_WINDOW = 500  # smaller windows look like drift by chance
 REGIONS = {
     "Africa": ["Cairo", "Lagos", "Nairobi"],
     "Americas": ["New York", "São Paulo", "Toronto"],
@@ -144,7 +149,19 @@ def print_mode_gap(scores: dict[str, np.ndarray]) -> None:
     print(f"- applications that change side at 55: {((hybrid >= 55) != (safe >= 55)).sum()}")
 
 
+def live_scores(log: Path) -> np.ndarray:
+    """The last ``PSI_WINDOW`` scores in the server log."""
+    found = re.findall(r"\breq_[0-9a-f]{6} score=([\d.]+)", log.read_text(encoding="utf-8"))
+    if len(found) < PSI_WINDOW:
+        raise SystemExit(f"{len(found)} scores in {log}, need {PSI_WINDOW} for a reliable PSI")
+    return np.array(found[-PSI_WINDOW:], dtype=float)
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Recompute the figures in MODEL_CARD.md.")
+    parser.add_argument("--psi-from", type=Path, metavar="LOG", help="only print the PSI of a log")
+    log = parser.parse_args().psi_from
+
     data = generate(SEED)
     matchers = {
         "hybrid": HybridMatcher(corpus=data["candidates"]),
@@ -158,6 +175,9 @@ def main() -> None:
         mode: np.array([matcher.score(p, j).score for p, j in zip(applicants, jobs)])
         for mode, matcher in matchers.items()
     }
+    if log:
+        print(f"PSI of the last {PSI_WINDOW} scores: {psi(scores['hybrid'], live_scores(log)):.3f}")
+        return
     print(f"Model: {matchers['hybrid'].config.model_version}")
     print_ranking(matchers)
     print_fairness(scores, applicants)
