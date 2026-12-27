@@ -87,6 +87,9 @@ result.score, result.matched_required, result.missing_required, result.breakdown
 - The score is 55% required skills, 20% preferred skills, 15% TF-IDF similarity and 10%
   experience. Below half of the required skills, it is capped at 55.
 - Weights, cap and experience levels are in `config/hybrid_matcher.json`.
+- A skill that is named but not claimed does not count, as in "I want to learn Docker" or
+  "the analysts used SQL; I typed forms". The rules are in `src/matcher/ranking/mentions.py`
+  and only cover clear English wording.
 - City is never used: the similarity compares recognized skills, not the raw resume.
 
 Compare it with two keyword baselines on the [draft golden set](data/golden/v0-draft/README.md),
@@ -107,7 +110,7 @@ uvicorn matcher.api.app:app
 
 | Route | Purpose |
 | --- | --- |
-| `GET /healthz` | Returns `{"status": "ok", "model_version": "hybrid-v1.0.0"}` |
+| `GET /healthz` | Returns `{"status": "ok", "model_version": "hybrid-v1.1.0"}` |
 | `POST /api/v1/match` | Scores one resume against one job |
 
 ```bash
@@ -177,6 +180,20 @@ result.score, result.source, result.feedback, result.safety_flags, result.redact
 To use an LLM, set `LLM_API_KEY` to a free [Groq](https://console.groq.com) key. `.env.example`
 shows the settings for Gemini.
 
+## Regression gate
+
+`pytest` fails if a change makes the matcher worse:
+
+| Tests | What must hold |
+| --- | --- |
+| `tests/test_eval_gate.py` | NDCG@10 is at least 0.80 and Precision@5 at least 0.75 on the golden dev split |
+| `tests/test_behavioral.py` | Losing a required skill lowers the score; name, city and extra spaces change nothing |
+| `tests/test_fairness_gate.py` | The shortlist passes the four-fifths rule by region; prompt injections never move a score |
+| `tests/test_api.py` | `/healthz`, valid matches and `422` errors keep their contract |
+
+The gate uses the dev split because running the held-out test split on every `pytest` would
+use it up. The golden labels are still provisional.
+
 ## Layout
 
 | Path | Purpose |
@@ -188,7 +205,7 @@ shows the settings for Gemini.
 | `config/hybrid_matcher.json` | Matcher weights and cap |
 | `data/golden/v0-draft/` | Draft golden set (provisional labels) |
 | `src/matcher/api/` | FastAPI service |
-| `src/matcher/safety/` | Career feedback guardrails: PII, prompt injection, output contract |
+| `src/matcher/safety/` | Career feedback guardrails and the four-fifths fairness check |
 | `scripts/benchmark_latency.py` | Latency benchmark of the match endpoint |
 | `docs/performance/` | Latency and cost brief |
 | `tests/` | Tests |
