@@ -8,7 +8,8 @@
 
 | | |
 | --- | --- |
-| Version | `hybrid-v1.2.0`, the current release of the `hybrid-v1` line that began with `hybrid-v1.0.0` |
+| Model version | `hybrid-v1.2.0`, the latest of the `hybrid-v1` line that began with `hybrid-v1.0.0` |
+| Shipped in | Project release `v1.0.0`. The two numbers are separate: the [changelog](CHANGELOG.md) explains why. |
 | Type | Weighted formula with hand-set weights. No weight is learned from data. |
 | Input | Resume text, years of experience, job title, required and preferred skills |
 | Output | Score from 0 to 100, matched and missing skills, flags for a human reviewer |

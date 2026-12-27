@@ -13,6 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 
 TAXONOMY_PATH = Path(__file__).parents[3] / "data" / "taxonomy.json"
+MAX_TEXT_CHARS = 50_000  # anything after this is not read, so one huge text cannot stall a caller
 
 # A skill may not touch a letter, digit, "_", "+" or "#", so "Go" is not found in "Google"
 # or "Java" in "JavaScript". \w also covers accents ("Go" is not in "Goût").
@@ -61,8 +62,8 @@ def load_taxonomy(path: Path = TAXONOMY_PATH) -> dict[str, str]:
     return lookup
 
 
-def extract_skills(text: str) -> dict[str, list[str]]:
-    """Return the skills mentioned in ``text``.
+def extract_skills(text: str | None) -> dict[str, list[str]]:
+    """Return the skills mentioned in ``text``. ``None`` counts as an empty text.
 
     ``canonical_skills`` holds unique IDs and ``matched_aliases`` the unique spellings as
     written in the text. Both are sorted, so the same text always gives the same result.
@@ -78,15 +79,15 @@ def extract_skills(text: str) -> dict[str, list[str]]:
     }
 
 
-def count_mentions(text: str) -> Counter[str]:
+def count_mentions(text: str | None) -> Counter[str]:
     """Return how many times ``text`` names each skill, whatever the spelling."""
     return Counter(skill for skill, _ in _mentions(text))
 
 
-def _mentions(text: str) -> Iterator[tuple[str, str]]:
+def _mentions(text: str | None) -> Iterator[tuple[str, str]]:
     """Yield ``(canonical ID, spelling as written)`` for every skill named in ``text``."""
     lookup, pattern = _matcher()
-    text = _NOT_SKILLS.sub("\0", unicodedata.normalize("NFKC", text))
+    text = _NOT_SKILLS.sub("\0", unicodedata.normalize("NFKC", (text or "")[:MAX_TEXT_CHARS]))
     for match in pattern.finditer(text):
         key = _key(match.group())
         if key not in EVERYDAY_WORDS or _is_used_as_skill(text, match):
