@@ -5,6 +5,8 @@ from typing import Annotated, Literal, Self
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 MAX_RESUME_BYTES = 50_000
+# Room for the largest valid request, even with every character escaped as \uXXXX in the JSON.
+MAX_BODY_BYTES = 512_000
 MAX_SKILLS = 100  # required and preferred together
 MAX_SKILL_CHARS = 100
 MAX_TITLE_CHARS = 200
@@ -14,6 +16,8 @@ MAX_YEARS_EXP = 60
 def _check_resume(text: str) -> str:
     if not text.strip():
         raise ValueError("must not be blank")
+    if not any(char.isalnum() for char in text):  # emoji, punctuation or invisible characters
+        raise ValueError("must contain letters or digits")
     size = len(text.encode("utf-8"))
     if size > MAX_RESUME_BYTES:
         raise ValueError(f"must be at most {MAX_RESUME_BYTES} bytes in UTF-8, got {size}")
@@ -66,6 +70,9 @@ class MatchResponse(BaseModel):
     score: float = Field(ge=0, le=100, description="Fit from 0 to 100, not a hiring probability")
     matched_required: list[str]
     missing_required: list[str]
+    review_flags: list[str] = Field(
+        description="Reasons for a human to read the resume. They never change the score"
+    )
     model_version: str
     latency_ms: float = Field(ge=0, description="Time spent scoring, without network time")
     request_id: str = Field(description="Also written to the server log")
