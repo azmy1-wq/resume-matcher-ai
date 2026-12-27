@@ -18,8 +18,10 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from matcher.api.schemas import HealthResponse, MatchRequest, MatchResponse
+from matcher.api.body_limit import BodyLimitMiddleware
+from matcher.api.schemas import MAX_BODY_BYTES, HealthResponse, MatchRequest, MatchResponse
 from matcher.ranking import HybridMatcher
+from matcher.safety import review_flags
 
 CORPUS_PATH = Path(__file__).parents[3] / "data" / "synthetic" / "candidates.jsonl"
 
@@ -34,7 +36,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="Resume Matcher API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Resume Matcher API", version="1.1.0", lifespan=lifespan)
+app.add_middleware(BodyLimitMiddleware, max_bytes=MAX_BODY_BYTES)
 
 
 def get_matcher(request: Request) -> HybridMatcher:
@@ -79,12 +82,17 @@ def match(body: MatchRequest, matcher: Matcher) -> MatchResponse:
         score=round(result.score, 1),
         matched_required=result.matched_required,
         missing_required=result.missing_required,
+        review_flags=review_flags(body.candidate_resume),
         model_version=result.model_version,
         latency_ms=round((time.perf_counter() - started) * 1000, 2),
         request_id=f"req_{secrets.token_hex(3)}",
     )
     # The resume is personal data, so it is never logged.
     logger.info(
-        "%s score=%s latency_ms=%s", response.request_id, response.score, response.latency_ms
+        "%s score=%s latency_ms=%s review_flags=%s",
+        response.request_id,
+        response.score,
+        response.latency_ms,
+        response.review_flags,
     )
     return response

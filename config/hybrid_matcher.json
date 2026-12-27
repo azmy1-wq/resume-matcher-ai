@@ -1,5 +1,5 @@
 {
-  "model_version": "hybrid-v1.1.0",
+  "model_version": "hybrid-v1.2.0",
   "weights": {
     "mandatory_skills": 0.55,
     "preferred_skills": 0.20,

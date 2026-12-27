@@ -34,14 +34,14 @@ MAX_SKILL_STEPS = 5  # offline feedback gives one step to each of the first miss
 
 # --- Layer 1: PII -------------------------------------------------------------------------
 
-# Each pattern covers the documented format plus common spellings: spaces, other dashes, or
-# no separator at all. There is no digit guard around them on purpose: when an ID is glued to
+# Each pattern covers the documented format plus common spellings: spaces, other dashes,
+# brackets, a line break, or no separator at all. There is no digit guard around them on purpose: when an ID is glued to
 # other digits, hiding too much is better than leaking it.
-_SEP = r"[ \t.\-\u2010-\u2015\u2212]?"
+_SEP = r"[\s.()\-\u2010-\u2015\u2212]{0,3}"
 _PII = {
     "CNIC": re.compile(rf"\d{{5}}{_SEP}\d{{7}}{_SEP}\d"),
     "PHONE": re.compile(
-        rf"(?:(?:\+|00)?92{_SEP}(?:\(0\){_SEP})?|0)3\d{{2}}{_SEP}\d{{3}}{_SEP}\d{{4}}"
+        rf"(?:(?:\+|00)?92{_SEP}(?:0{_SEP})?|0)3\d{{2}}{_SEP}\d{{3}}{_SEP}\d{{4}}"
     ),
     # The lookbehind and possessive "++" keep this linear on very long words.
     "EMAIL": re.compile(r"(?<![\w.%+'-])[\w.%+'-]++@[\w-]+(?:\.[\w-]+)+"),

@@ -3,6 +3,9 @@
 The score adds four components, each between 0 and 1, using the weights in
 ``config/hybrid_matcher.json``. A candidate who covers too few mandatory skills is capped.
 
+A resume without a single recognized skill scores 0: years of experience, or a job that lists no
+preferred skills, are not evidence of a match on their own.
+
 Only skills and years of experience are used. The text similarity compares the skills found
 in the texts, never the raw resume, because most resumes name a city.
 """
@@ -101,6 +104,8 @@ class HybridMatcher:
             "text_similarity": self._similarity(skills, required | preferred),
             "experience": self._experience(candidate["years_exp"], job["title"]),
         }
+        if not skills:
+            values = dict.fromkeys(COMPONENTS, 0.0)
         breakdown = {name: 100 * self.config.weights[name] * values[name] for name in COMPONENTS}
         uncapped = min(100.0, sum(breakdown.values()))  # rounding can land just above 100
         capped = mandatory_coverage < self.config.cap_min_coverage

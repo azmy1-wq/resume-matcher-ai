@@ -46,6 +46,7 @@ def test_match_follows_the_contract(client):
         "score",
         "matched_required",
         "missing_required",
+        "review_flags",
         "model_version",
         "latency_ms",
         "request_id",
