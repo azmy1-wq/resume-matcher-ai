@@ -8,6 +8,8 @@ They remove one mention, not the skill, so the same skill named elsewhere still 
 
 import re
 
+from matcher.taxonomy import extract_skills
+
 # Where a clause stops. A comma alone does not, or "learn SQL, Docker and Git" would be cut.
 _CLAUSE = r"(?:(?!\s(?:but|while|whereas|after|because|since|and\s+I|although)\b)[^.!?;\n]){0,200}"
 
@@ -39,6 +41,31 @@ _UNCLAIMED = re.compile(
 )
 
 
+# Skills that are also people's names. "Ruby Khan" must not earn points for Ruby.
+_NAME_SKILLS = {"django", "jasmine", "jenkins", "ruby", "rust", "swift"}
+# Two to four capitalised words that open the resume or follow "Name:".
+_PERSON = re.compile(
+    r"(?:\A\s*|\b(?i:name)(?:\s*:|\s+is\b)[ \t]*)"
+    r"(?P<name>[A-Z][\w'’-]*(?:[ \t]+[A-Z][\w'’-]*){1,3})(?=[ \t]*(?:[,|.;(–—-]|\n|\Z))"
+)
+# "Ruby Developer" is a job title, not a person.
+_TITLE_WORD = re.compile(
+    r"\b(?:developer|dev|engineer|programmer|consultant|architect|specialist|expert|lead|intern"
+    r"|admin|administrator|trainer|instructor|enthusiast|freelancer|scripting|programming"
+    r"|development|engineering|experience|skills?|projects?|apps?|applications?|pipelines?|tests?"
+    r"|testing|backend|frontend|mobile|web|software|senior|junior|certified)\b",
+    re.IGNORECASE,
+)
+
+
+def _drop_name(match: re.Match[str]) -> str:
+    words = match["name"].split()
+    others = [word for word in words if word.lower() not in _NAME_SKILLS]
+    rest = " ".join(others)
+    is_person = others and not _TITLE_WORD.search(rest) and not extract_skills(rest)["canonical_skills"]
+    return " " if len(others) < len(words) and is_person else match.group()
+
+
 def drop_unclaimed(text: str) -> str:
-    """Return ``text`` without the clauses that name a skill the person has not used."""
-    return _UNCLAIMED.sub(" ", text)
+    """Return ``text`` without the person's name and without skills they have not used."""
+    return _UNCLAIMED.sub(" ", _PERSON.sub(_drop_name, text))
