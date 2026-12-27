@@ -8,16 +8,19 @@ preferred skills, are not evidence of a match on their own.
 
 Only skills and years of experience are used. The text similarity compares the skills found
 in the texts, never the raw resume, because most resumes name a city.
+
+In ``deterministic_only`` mode the TF-IDF similarity is off and scikit-learn is not even imported.
+The other three components keep their proportions and are scaled up to 100 points.
 """
 
+import dataclasses
 import json
 import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from sklearn.feature_extraction.text import TfidfVectorizer
-
+from matcher.mode import Mode
 from matcher.ranking.mentions import drop_unclaimed
 from matcher.taxonomy import extract_skills
 from matcher.taxonomy.normalizer import load_taxonomy
@@ -60,6 +63,17 @@ def load_config(path: Path = CONFIG_PATH) -> MatcherConfig:
     )
 
 
+def deterministic_config(config: MatcherConfig) -> MatcherConfig:
+    """Drop the text similarity and share its weight between the other components."""
+    kept = 1 - config.weights["text_similarity"]
+    weights = {name: weight / kept for name, weight in config.weights.items()}
+    return dataclasses.replace(
+        config,
+        model_version=config.model_version.replace("hybrid", "deterministic"),
+        weights=weights | {"text_similarity": 0.0},
+    )
+
+
 @dataclass(frozen=True)
 class MatchResult:
     """``breakdown`` maps each component to its points; they add up to ``uncapped_score``."""
@@ -79,11 +93,26 @@ class HybridMatcher:
     """Rank candidates for a job.
 
     ``corpus`` is a set of candidates used only to learn how common each skill is, so that
-    sharing a rare skill raises the text similarity more than sharing a common one.
+    sharing a rare skill raises the text similarity more than sharing a common one. It is not
+    read in ``deterministic_only`` mode.
     """
 
-    def __init__(self, corpus: Iterable[Mapping], config: MatcherConfig | None = None) -> None:
+    def __init__(
+        self,
+        corpus: Iterable[Mapping],
+        config: MatcherConfig | None = None,
+        mode: Mode = "hybrid",
+    ) -> None:
         self.config = config or load_config()
+        self.mode = mode
+        self._vectorizer = None
+        if mode == "deterministic_only":
+            self.config = deterministic_config(self.config)
+            return
+
+        # Imported here so that a broken scikit-learn cannot stop deterministic_only mode.
+        from sklearn.feature_extraction.text import TfidfVectorizer
+
         self._vectorizer = TfidfVectorizer(
             analyzer=sorted,  # documents are already sets of skill IDs
             vocabulary=sorted(set(load_taxonomy().values())),
@@ -123,6 +152,8 @@ class HybridMatcher:
         )
 
     def _similarity(self, candidate_skills: set[str], job_skills: set[str]) -> float:
+        if self._vectorizer is None:
+            return 0.0
         vectors = self._vectorizer.transform([candidate_skills, job_skills])
         cosine = (vectors[0] @ vectors[1].T).sum()  # rows already have length 1
         return min(1.0, float(cosine))

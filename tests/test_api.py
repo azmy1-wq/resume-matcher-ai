@@ -35,7 +35,11 @@ def post_invalid(client, body, field):
 def test_healthz(client):
     response = client.get("/healthz")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "model_version": load_config().model_version}
+    assert response.json() == {
+        "status": "ok",
+        "mode": "hybrid",
+        "model_version": load_config().model_version,
+    }
 
 
 def test_match_follows_the_contract(client):

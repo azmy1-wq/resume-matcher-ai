@@ -9,7 +9,7 @@ import json
 import logging
 import secrets
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
@@ -20,23 +20,31 @@ from fastapi.responses import JSONResponse
 
 from matcher.api.body_limit import BodyLimitMiddleware
 from matcher.api.schemas import MAX_BODY_BYTES, HealthResponse, MatchRequest, MatchResponse
+from matcher.mode import current_mode
 from matcher.ranking import HybridMatcher
 from matcher.safety import review_flags
+from matcher.taxonomy import extract_skills
 
 CORPUS_PATH = Path(__file__).parents[3] / "data" / "synthetic" / "candidates.jsonl"
 
 logger = logging.getLogger("uvicorn.error")  # uvicorn's own log, visible by default
 
 
+def _read_corpus() -> Iterator[dict]:
+    return map(json.loads, CORPUS_PATH.read_text(encoding="utf-8").splitlines())
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Build the matcher once. Fitting it also loads the normalizer's taxonomy."""
-    lines = CORPUS_PATH.read_text(encoding="utf-8").splitlines()
-    app.state.matcher = HybridMatcher(corpus=map(json.loads, lines))
+    mode = current_mode()
+    corpus = _read_corpus() if mode == "hybrid" else ()
+    app.state.matcher = HybridMatcher(corpus=corpus, mode=mode)
+    logger.info("matcher mode=%s model_version=%s", mode, app.state.matcher.config.model_version)
     yield
 
 
-app = FastAPI(title="Resume Matcher API", version="1.1.0", lifespan=lifespan)
+app = FastAPI(title="Resume Matcher API", version="1.2.0", lifespan=lifespan)
 app.add_middleware(BodyLimitMiddleware, max_bytes=MAX_BODY_BYTES)
 
 
@@ -59,7 +67,9 @@ async def invalid_request(_: Request, error: RequestValidationError) -> JSONResp
 
 @app.get("/healthz")
 def healthz(matcher: Matcher) -> HealthResponse:
-    return HealthResponse(status="ok", model_version=matcher.config.model_version)
+    return HealthResponse(
+        status="ok", mode=matcher.mode, model_version=matcher.config.model_version
+    )
 
 
 # A plain "def": FastAPI runs it in a thread, so scoring does not block other requests.
@@ -87,12 +97,15 @@ def match(body: MatchRequest, matcher: Matcher) -> MatchResponse:
         latency_ms=round((time.perf_counter() - started) * 1000, 2),
         request_id=f"req_{secrets.token_hex(3)}",
     )
+    job_skills = body.required_skills + body.preferred_skills
     # The resume is personal data, so it is never logged.
     logger.info(
-        "%s score=%s latency_ms=%s review_flags=%s",
+        "%s score=%s latency_ms=%s unknown_job_skills=%s/%s review_flags=%s",
         response.request_id,
         response.score,
         response.latency_ms,
+        sum(not extract_skills(skill)["canonical_skills"] for skill in job_skills),
+        len(job_skills),
         response.review_flags,
     )
     return response

@@ -21,6 +21,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from matcher.mode import current_mode
 from matcher.ranking import MatchResult
 from matcher.safety.llm_client import LLM, llm_from_env
 from matcher.safety.upskilling import practice_idea
@@ -219,7 +220,7 @@ class CareerFeedback(BaseModel):
     grounded_missing_skills: list[str]
 
 
-FallbackReason = Literal["no_llm", "llm_error", "rejected_reply"]
+FallbackReason = Literal["deterministic_mode", "no_llm", "llm_error", "rejected_reply"]
 
 
 class FeedbackResult(BaseModel):
@@ -325,7 +326,8 @@ def generate_feedback(
     """Turn a match into feedback for the candidate. A failing LLM never raises.
 
     ``llm`` defaults to the one configured by ``LLM_API_KEY``. Without a key, nothing leaves
-    the machine and the offline feedback is returned.
+    the machine and the offline feedback is returned. ``MATCHER_MODE=deterministic_only`` does
+    the same, even when ``llm`` is given.
     """
     resume = sanitize(resume_text)
     if resume.flags or resume.redactions:
@@ -345,6 +347,8 @@ def generate_feedback(
 def _ask_llm(
     clean_resume: str, job_title: str, match: MatchResult, llm: LLM | None
 ) -> tuple[CareerFeedback | None, FallbackReason | None]:
+    if current_mode() == "deterministic_only":
+        return None, "deterministic_mode"
     # Errors are logged by type only: their messages can quote the prompt or the reply.
     try:
         llm = llm or llm_from_env()
