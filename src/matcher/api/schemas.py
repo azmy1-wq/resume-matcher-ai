@@ -4,6 +4,8 @@ from typing import Annotated, Literal, Self
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from matcher.mode import Mode
+
 MAX_RESUME_BYTES = 50_000
 # Room for the largest valid request, even with every character escaped as \uXXXX in the JSON.
 MAX_BODY_BYTES = 512_000
@@ -80,4 +82,5 @@ class MatchResponse(BaseModel):
 
 class HealthResponse(BaseModel):
     status: Literal["ok"]
+    mode: Mode
     model_version: str
