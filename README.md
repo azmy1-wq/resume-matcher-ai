@@ -225,3 +225,4 @@ use it up. The golden labels are still provisional.
 | `docs/performance/` | Latency and cost brief |
 | `docs/security/` | Red-team log |
 | `tests/` | Tests |
+| `docs/rfc/` | Design documents |
