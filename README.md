@@ -97,6 +97,40 @@ python -m matcher.ranking.evaluate                # dev split
 python -m matcher.ranking.evaluate --final-test   # held-out test split, logged
 ```
 
+## API
+
+Start the server, then open the interactive Swagger docs at <http://127.0.0.1:8000/docs>:
+
+```bash
+uvicorn matcher.api.app:app
+```
+
+| Route | Purpose |
+| --- | --- |
+| `GET /healthz` | Returns `{"status": "ok", "model_version": "hybrid-v1.0.0"}` |
+| `POST /api/v1/match` | Scores one resume against one job |
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/match \
+  -H "Content-Type: application/json" \
+  -d '{
+    "candidate_resume": "BSCS grad skilled in Python, SQL, FastAPI, Git...",
+    "candidate_years_exp": 1.5,
+    "job_title": "Junior AI Engineer",
+    "required_skills": ["python", "fastapi", "sql", "docker"],
+    "preferred_skills": ["pytest", "redis"]
+  }'
+```
+
+- The matcher is built once at startup and shared by all requests.
+- A request gets a `422` if the resume is over 50 KB (50,000 bytes), the two skill lists
+  hold more than 100 skills together, no required skill is given, a type is wrong, or a
+  field is unknown. The error names the field but never repeats what was sent.
+- Skills are matched through `data/taxonomy.json`. A skill that is not in it is always
+  reported as missing, even if the resume mentions it.
+- The limits apply once the request body has been read, so put a body size limit on the
+  proxy in front of a public deployment.
+
 ## Layout
 
 | Path | Purpose |
@@ -107,6 +141,6 @@ python -m matcher.ranking.evaluate --final-test   # held-out test split, logged
 | `src/matcher/ranking/` | Hybrid matcher and its evaluation |
 | `config/hybrid_matcher.json` | Matcher weights and cap |
 | `data/golden/v0-draft/` | Draft golden set (provisional labels) |
-| `src/matcher/api/` | FastAPI routes (Week 3, empty for now) |
+| `src/matcher/api/` | FastAPI service |
 | `src/matcher/safety/` | Fairness checks and prompt guardrails (Week 4, empty for now) |
 | `tests/` | Tests |
