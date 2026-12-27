@@ -6,6 +6,29 @@
 Matches resumes to jobs, built on a synthetic dataset that anyone can reproduce exactly.
 It runs on a normal laptop CPU and needs no API keys.
 
+**Release `v1.0.0`** ships model `hybrid-v1.2.0`. The first number is the project, the second is the
+scoring model. The [changelog](CHANGELOG.md) explains both.
+
+## Benchmark
+
+| Ranker | NDCG@10 | Precision@5 |
+| --- | --- | --- |
+| Random order | 0.601 | 0.417 |
+| TF-IDF search | 0.806 | 0.600 |
+| Keyword overlap | 0.833 | 0.585 |
+| **Hybrid matcher (this project)** | **0.941** | **0.750** |
+
+Measured once on the held-out split: 96 invented resume-job pairs for 8 jobs. **An AI assistant
+wrote and labeled these pairs and no human has checked them, so the scores are preliminary.**
+
+| Check | Result | Limit |
+| --- | --- | --- |
+| Fairness by region, shortlist at 55 | 0.829, passes | 0.80 (four-fifths rule) |
+| Fairness by region, shortlist at 65 | 0.776, **fails** | 0.80 |
+| p95 time for one match, local HTTP | 2.9 ms | 200 ms |
+
+The [model card](MODEL_CARD.md) explains these figures and the known weak spots.
+
 ## Setup
 
 You need Python 3.12 or newer.
@@ -156,6 +179,12 @@ monthly cost of adding LLM tips.
 
 ## Career feedback guardrails
 
+See them at work on an invented resume with a fake CNIC and a prompt injection:
+
+```bash
+python scripts/demo_guardrails.py
+```
+
 `generate_feedback` turns a match into upskilling tips. It works offline, and can use an LLM
 if you give it a key:
 
@@ -222,7 +251,9 @@ use it up. The golden labels are still provisional.
 | `src/matcher/mode.py` | The `MATCHER_MODE` emergency switch |
 | `scripts/model_card_metrics.py` | Fairness, failure-slice and drift figures of the model card |
 | `scripts/benchmark_latency.py` | Latency benchmark of the match endpoint |
+| `scripts/demo_guardrails.py` | Shows PII redaction and injection removal |
+| `docs/rfc/` | Design proposal, with what was built differently |
+| `docs/evaluation/` | Golden set specification |
 | `docs/performance/` | Latency and cost brief |
 | `docs/security/` | Red-team log |
 | `tests/` | Tests |
-| `docs/rfc/` | Design documents |

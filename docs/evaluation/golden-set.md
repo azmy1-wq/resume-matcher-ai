@@ -4,7 +4,7 @@ Status: proposed · 24 December 2026 · Author: [azmy1-wq](https://github.com/az
 
 The golden set is 144 synthetic resume-job pairs, each graded 0 to 3 by two people. It answers one Week 3 question: does the hybrid ranker order resumes better than a keyword search? Both are scored on the same frozen file.
 
-This document is the plan. No pair has been written or labeled yet, so every count and the 85% agreement are targets.
+This document is the plan for `v1`. Release v1.0.0 contains only a [draft](../../data/golden/v0-draft/README.md): 144 pairs written and labeled by an AI assistant. No two people have labeled it, so the 85% agreement is still a target.
 
 ## 1. Labeling rubric
 
@@ -185,6 +185,6 @@ One pair, wrapped here for reading (illustrative):
 
 ## 6. Before building
 
-- Add `pytest` to `data/taxonomy.json`. It is the only required skill above that the proposed taxonomy ([pull request 3](https://github.com/azmy1-wq/resume-matcher-ai/pull/3)) lacks.
-- Expect the "mentioned, not used" trap to hurt our own ranker: that pull request's normalizer finds FastAPI in "I want to learn FastAPI".
+- ~~Add `pytest` to `data/taxonomy.json`.~~ Done in release v1.0.0.
+- Expect the "mentioned, not used" trap to hurt our own ranker. It handles "I want to learn FastAPI", but it remains the weakest slice in the [model card](../../MODEL_CARD.md#known-failure-slices).
 - Find the second reviewer.

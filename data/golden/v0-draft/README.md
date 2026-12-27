@@ -1,7 +1,7 @@
 # Golden set v0 (draft)
 
 144 invented resume-job pairs (12 jobs × 12 resumes) that follow the
-[golden set specification](https://github.com/azmy1-wq/resume-matcher-ai/pull/4).
+[golden set specification](../../../docs/evaluation/golden-set.md).
 
 > **The labels are provisional.** An AI assistant (Claude) wrote the resumes and labeled
 > them. The specification requires two human reviewers, so this is not the final `v1`, and

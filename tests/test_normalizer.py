@@ -119,9 +119,15 @@ def test_duplicates_collapse_to_one_skill_and_keep_each_spelling():
     }
 
 
-@pytest.mark.parametrize("text", ["", "   \n\t", "Friendly, punctual, great with people."])
+@pytest.mark.parametrize("text", [None, "", "   \n\t", "Friendly, punctual, great with people."])
 def test_text_without_skills_gives_empty_lists(text):
     assert extract_skills(text) == {"canonical_skills": [], "matched_aliases": []}
+
+
+def test_only_the_first_50_000_characters_are_read():
+    filler = "a " * 25_000
+    assert skills("Python " + filler + filler) == ["python"]
+    assert skills(filler + "Python") == []
 
 
 # --- False-positive traps ---

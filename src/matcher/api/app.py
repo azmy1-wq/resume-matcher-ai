@@ -44,7 +44,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="Resume Matcher API", version="1.2.0", lifespan=lifespan)
+app = FastAPI(title="Resume Matcher API", version="1.0.0", lifespan=lifespan)
 app.add_middleware(BodyLimitMiddleware, max_bytes=MAX_BODY_BYTES)
 
 

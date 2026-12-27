@@ -1,10 +1,23 @@
 # RFC: Smart Resume-to-Job Matching Assistant
 
-Status: proposed · 24 December 2026 · Author: [azmy1-wq](https://github.com/azmy1-wq)
+Status: partly built in release v1.0.0 · 24 December 2026, updated 27 December 2026 · Author: [azmy1-wq](https://github.com/azmy1-wq)
 
 A bare "64% Match" gives employers and fresh graduates no reason to trust it. This RFC proposes a matcher that shows its working: every score is a sum of visible points, with the matched skills, the missing skills and one next step. It is sized for 50,000 candidates and 5,000 active jobs, on CPU, with no paid API.
 
 Latency figures are p95 targets to be measured in Week 3. Weights are starting values, not results.
+
+> **What release v1.0.0 does differently.** The sections below are the original proposal. Where they differ from this table, the table is right.
+>
+> | Topic | This RFC | Release v1.0.0 |
+> | --- | --- | --- |
+> | Stage 1 recall, embeddings | Skill index and vector search over 5,000 jobs | Not built. The API scores one resume against one job. |
+> | Score weights | 60 / 10 / 15 / 15 | 55 required / 20 preferred / 15 TF-IDF / 10 experience |
+> | Few required skills | Points lost, no cap | Score capped at 55 below half of the required skills |
+> | `Go`, `JS`, `Node` in free text | Not counted | Counted. `Go` and `Node` need a context that shows a skill. |
+> | Endpoint | `GET /v1/candidates/{id}/matches` | `POST /api/v1/match` and `GET /healthz` |
+> | No recognized skill | Empty list, never 0 | Score 0 with the flag `no_recognized_skills` |
+> | Fallback | TF-IDF, then skills only, automatic | Skills only, switched on by hand with `MATCHER_MODE=deterministic_only` |
+> | Fitting weights by date | January to April, then May | Not done. The weights are set by hand. |
 
 ## 1. Two-stage architecture
 
