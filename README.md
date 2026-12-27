@@ -9,6 +9,10 @@ It runs on a normal laptop CPU and needs no API keys.
 **Release `v1.0.0`** ships model `hybrid-v1.2.0`. The first number is the project, the second is the
 scoring model. The [changelog](CHANGELOG.md) explains both.
 
+**[Watch the demo video](https://github.com/azmy1-wq/resume-matcher-ai/releases/download/v1.0.0/demo-v1.0.0.mp4)**
+(3 min 35 s, captions, no voice). It is an automated recording of real runs: the tests, a strong and
+a low match in `/docs`, then a prompt injection and a fake CNIC.
+
 ## Benchmark
 
 | Ranker | NDCG@10 | Precision@5 |
